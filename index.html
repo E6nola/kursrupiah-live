@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KursRupiah Live — Pemantauan Nilai Tukar IDR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans:  ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono:  ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+          },
+          colors: {
+            concrete:    '#ece6df',
+            aquamarine:  '#0f3f49',
+            burgundy:    '#7f0508',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen font-sans antialiased" style="background:#ece6df;color:#0f3f49;">
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="header-bar sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="brand-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base leading-none tracking-tight" style="font-family:'Playfair Display',serif;font-weight:800;color:#0f3f49;">KursRupiah <span class="text-burgundy" style="font-style:italic;">Live</span></h1>
+          <p class="text-xs mt-0.5" style="color:#6a8a92;font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:0.04em;">Nilai Tukar IDR Real-Time</p>
+        </div>
+      </div>
+
+      <!-- Clock + Status + Refresh -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="text-right leading-tight">
+          <div id="live-time" class="font-mono text-sm font-semibold tabular-nums" style="color:#0f3f49;">--:--:--</div>
+          <div id="live-date" class="text-xs mt-0.5" style="color:#6a8a92;">-- --- ---- WIB</div>
+        </div>
+        <div class="status-pill">
+          <span id="status-dot" class="status-dot-el"></span>
+          <span id="status-label" class="text-xs font-semibold" style="color:#6a8a92;">Menghubungkan…</span>
+        </div>
+        <button id="btn-refresh" onclick="fetchRates()" class="refresh-btn">
+          <svg id="refresh-icon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Perbarui
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MARKET SENTIMENT BAR ═══════════════════ -->
+  <div class="sentiment-bar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
+      <span class="font-semibold uppercase tracking-widest text-xs" style="color:rgba(236,230,223,0.45);letter-spacing:0.12em;">Sentimen Pasar</span>
+      <span id="sentiment-text" class="font-semibold" style="color:rgba(236,230,223,0.65);">Memuat data…</span>
+      <div id="sentiment-chips" class="flex items-center gap-2 flex-wrap"></div>
+      <span id="last-updated" class="ml-auto font-mono" style="color:rgba(236,230,223,0.35);font-size:0.68rem;">— belum dimuat</span>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+    <!-- ═══════════════════ TOP CURRENCIES (BENTO) ═══════════════════ -->
+    <section>
+      <h2 class="section-label">Valuta Utama</h2>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+
+        <div class="top-card" id="card-USD" data-code="USD">
+          <div class="top-card-header">
+            <div class="currency-badge" data-code="USD">
+              <span class="badge-symbol">$</span>
+            </div>
+            <div>
+              <div class="top-card-code">USD</div>
+              <div class="top-card-name">Dollar AS</div>
+            </div>
+            <div class="ml-auto">
+              <span class="card-trend-badge neutral" id="trend-USD">—</span>
+            </div>
+          </div>
+          <div class="top-card-rate" id="rate-USD">Rp —</div>
+          <div class="sparkline-wrap">
+            <svg id="spark-USD" class="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="hl-bar-wrap" id="hl-USD">
+            <span class="hl-label">24h</span>
+            <span class="hl-low" id="low-USD">—</span>
+            <div class="hl-track"><div class="hl-fill" id="hlfill-USD"></div></div>
+            <span class="hl-high" id="high-USD">—</span>
+          </div>
+        </div>
+
+        <div class="top-card" id="card-EUR" data-code="EUR">
+          <div class="top-card-header">
+            <div class="currency-badge" data-code="EUR">
+              <span class="badge-symbol">€</span>
+            </div>
+            <div>
+              <div class="top-card-code">EUR</div>
+              <div class="top-card-name">Euro</div>
+            </div>
+            <div class="ml-auto">
+              <span class="card-trend-badge neutral" id="trend-EUR">—</span>
+            </div>
+          </div>
+          <div class="top-card-rate" id="rate-EUR">Rp —</div>
+          <div class="sparkline-wrap">
+            <svg id="spark-EUR" class="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="hl-bar-wrap" id="hl-EUR">
+            <span class="hl-label">24h</span>
+            <span class="hl-low" id="low-EUR">—</span>
+            <div class="hl-track"><div class="hl-fill" id="hlfill-EUR"></div></div>
+            <span class="hl-high" id="high-EUR">—</span>
+          </div>
+        </div>
+
+        <div class="top-card" id="card-SGD" data-code="SGD">
+          <div class="top-card-header">
+            <div class="currency-badge" data-code="SGD">
+              <span class="badge-symbol">S$</span>
+            </div>
+            <div>
+              <div class="top-card-code">SGD</div>
+              <div class="top-card-name">Dollar Singapura</div>
+            </div>
+            <div class="ml-auto">
+              <span class="card-trend-badge neutral" id="trend-SGD">—</span>
+            </div>
+          </div>
+          <div class="top-card-rate" id="rate-SGD">Rp —</div>
+          <div class="sparkline-wrap">
+            <svg id="spark-SGD" class="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="hl-bar-wrap" id="hl-SGD">
+            <span class="hl-label">24h</span>
+            <span class="hl-low" id="low-SGD">—</span>
+            <div class="hl-track"><div class="hl-fill" id="hlfill-SGD"></div></div>
+            <span class="hl-high" id="high-SGD">—</span>
+          </div>
+        </div>
+
+        <div class="top-card" id="card-JPY" data-code="JPY">
+          <div class="top-card-header">
+            <div class="currency-badge" data-code="JPY">
+              <span class="badge-symbol">¥</span>
+            </div>
+            <div>
+              <div class="top-card-code">JPY</div>
+              <div class="top-card-name">Yen Jepang</div>
+            </div>
+            <div class="ml-auto">
+              <span class="card-trend-badge neutral" id="trend-JPY">—</span>
+            </div>
+          </div>
+          <div class="top-card-rate" id="rate-JPY">Rp —</div>
+          <div class="sparkline-wrap">
+            <svg id="spark-JPY" class="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="hl-bar-wrap" id="hl-JPY">
+            <span class="hl-label">24h</span>
+            <span class="hl-low" id="low-JPY">—</span>
+            <div class="hl-track"><div class="hl-fill" id="hlfill-JPY"></div></div>
+            <span class="hl-high" id="high-JPY">—</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══════════════════ CONVERTER ═══════════════════ -->
+    <section>
+      <h2 class="section-label">Kalkulator Konversi Valas</h2>
+      <div class="converter-card mt-4 p-6 rounded-2xl">
+
+        <!-- Preset Amounts -->
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <span class="text-xs font-semibold uppercase tracking-widest" style="color:#6a8a92;letter-spacing:0.12em;">Preset</span>
+          <button class="preset-btn" onclick="setPreset(500000, 'IDR')">Rp 500 Rb</button>
+          <button class="preset-btn" onclick="setPreset(1000000, 'IDR')">Rp 1 Juta</button>
+          <button class="preset-btn" onclick="setPreset(5000000, 'IDR')">Rp 5 Juta</button>
+          <button class="preset-btn" onclick="setPreset(10000000, 'IDR')">Rp 10 Juta</button>
+          <div class="preset-divider"></div>
+          <button class="preset-btn" onclick="setPreset(100, 'USD')">$100</button>
+          <button class="preset-btn" onclick="setPreset(500, 'USD')">$500</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+
+          <!-- From -->
+          <div class="flex-1 space-y-2">
+            <label class="field-label">Dari</label>
+            <div class="conv-field">
+              <input id="conv-amount" type="number" min="0" value="1" class="conv-input font-mono" placeholder="0" />
+              <select id="conv-from" class="conv-select">
+                <option value="USD">USD</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Swap -->
+          <button id="btn-swap" onclick="swapCurrencies()" class="swap-btn self-center sm:self-end flex-shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+            </svg>
+          </button>
+
+          <!-- To -->
+          <div class="flex-1 space-y-2">
+            <label class="field-label">Ke</label>
+            <div class="conv-field">
+              <input id="conv-result" type="text" readonly class="conv-input font-mono result-input" placeholder="0.00" />
+              <select id="conv-to" class="conv-select">
+                <option value="IDR">IDR</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="conv-summary" class="mt-4 text-sm text-center min-h-[1.5rem]" style="color:#6a8a92;"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ FULL TABLE ═══════════════════ -->
+    <section>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="section-label">Katalog Kurs Lengkap</h2>
+        <div class="search-wrap">
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Cari mata uang…" oninput="filterTable()" class="search-input" />
+        </div>
+      </div>
+
+      <!-- Region Tabs -->
+      <div class="flex flex-wrap gap-2 mb-5" id="region-tabs">
+        <button class="tab-btn active" data-region="all" onclick="setRegion(this, 'all')">Semua</button>
+        <button class="tab-btn" data-region="sea" onclick="setRegion(this, 'sea')">Asia Tenggara</button>
+        <button class="tab-btn" data-region="apac" onclick="setRegion(this, 'apac')">Asia Pasifik</button>
+        <button class="tab-btn" data-region="ameu" onclick="setRegion(this, 'ameu')">Amerika &amp; Eropa</button>
+        <button class="tab-btn" data-region="me" onclick="setRegion(this, 'me')">Timur Tengah</button>
+      </div>
+
+      <div class="table-wrap rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="table-head">
+                <th class="th-cell w-12">#</th>
+                <th class="th-cell text-left">Mata Uang</th>
+                <th class="th-cell text-right">Kurs (IDR)</th>
+                <th class="th-cell text-right hidden sm:table-cell">Tren</th>
+                <th class="th-cell text-right hidden md:table-cell">Wilayah</th>
+                <th class="th-cell text-right hidden sm:table-cell">Salin</th>
+              </tr>
+            </thead>
+            <tbody id="currency-table-body">
+              <tr>
+                <td colspan="6" class="px-5 py-12 text-center" style="color:#a0b8bc;">
+                  <div class="loading-spinner mx-auto mb-3"></div>
+                  Memuat data kurs…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-16 py-6 text-center text-xs" style="border-top:1px solid rgba(15,63,73,0.12);color:#6a8a92;">
+    <p>Data: <a href="https://open.er-api.com" style="color:#0f3f49;" class="underline underline-offset-2 hover:opacity-70 transition-opacity" target="_blank" rel="noopener">open.er-api.com</a> · Hanya untuk referensi, bukan nasihat investasi.</p>
+    <p class="mt-1" style="color:#a0b8bc;">© 2024 KursRupiah Live</p>
+  </footer>
+
+  <!-- Copy toast -->
+  <div id="copy-toast" class="copy-toast" aria-live="polite">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 flex-shrink-0" style="color:rgba(236,230,223,0.85);" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="copy-toast-msg">Kurs disalin!</span>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
