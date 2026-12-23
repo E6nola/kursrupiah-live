@@ -1,5 +1,8 @@
 # KursRupiah Live
 
+![kursrupiah-live preview](assets/preview.png)
+
+
 ## Overview
 **KursRupiah Live** is a live Indonesian Rupiah (IDR) foreign exchange broadsheet and treasury desk combining a `61.8%` Daylight Pure White FX broadsheet (`#FFFFFF`) with a `38.2%` Ink Black live currency board and Tri-Band quick converter rail (`#0A0A0A`, `#141414`, `#F8D028`), set in `Bodoni Moda` and `Jost` with tabular numerals. It connects to the live ExchangeRate-API IDR feed with instant offline treasury fallback rates so spot inspection, multi-currency conversion, trend trajectories, and spread analysis remain available at all times.
 
